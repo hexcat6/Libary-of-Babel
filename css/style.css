@@ -1,0 +1,11 @@
+body {
+    background-color: #141414;
+    margin: 0px;
+}
+
+canvas {
+    width: 800px;
+    height: 600px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}

@@ -1,0 +1,53 @@
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+
+var input = [];
+const key = ["w", "a", "s", "d", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+
+window.addEventListener('keydown', (event) => {
+    if (event.repeat)
+        return;
+    if (key.indexOf(event.key) !== -1) {
+        if (input.indexOf(event.key) === -1) {
+            input.unshift(event.key)
+        }
+    }
+});
+
+window.addEventListener('keyup', (event) => {
+    if (event.repeat)
+        return;
+    if (key.indexOf(event.key) !== -1 && input.indexOf(event.key) !== -1) {
+        var index = input.indexOf(event.key)
+        input.splice(index, 1)
+    }
+});
+
+canvas.addEventListener('click', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / (rect.right - rect.left) * canvas.width;
+    const y = (event.clientY - rect.top) / (rect.bottom - rect.top) * canvas.height;
+    const angle = Math.atan2((y - canvas.height / 2), (x - canvas.width / 2)) * 180 / Math.PI;
+});
+
+
+
+
+function update() {
+    console.log(input);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "grey";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function loop() {
+    tick(performance.now());// calculate delta time
+    update();
+    draw();
+    window.requestAnimationFrame(loop);
+}
+loop();
