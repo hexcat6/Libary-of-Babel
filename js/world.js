@@ -1,151 +1,80 @@
 // https://www.redblobgames.com/grids/hexagons/
 
 
+function Hex(q, r, s) {
+    if (Math.round(q + r + s) !== 0) throw "q + r + s must be 0";
+    return {q: q, r: r, s: s};
+}
+
 class world {
-    constructor(world) {
-        this.world = world;
-        this.depth = world.length; // Add depth for z-axis
-        this.height = world[0].length;
-        this.width = world[0][0].length;
+    constructor() {
+        this.radius = 2;
+        this.voxelSize = 32;
+        this.z = 0;
         this.angle = 0;
-        this.tile = new spritestack("tile", 16);// t
+        this.tile = new spritestack("test_hex3", this.voxelSize);
 
+        // Store the map as a hexagon and keep the cube coordinate (0,0) in the middle.
+        this.world = Array.from({ length: this.radius * 2 + 1 }, (_, row) => {
+            return Array.from({ length: this.radius * 2 + 1 }, (_, col) => {
+                const q = col - this.radius;
+                const r = row - this.radius;
+                const s = -q - r;
+
+                if (Math.max(Math.abs(q), Math.abs(r), Math.abs(s)) <= this.radius) {
+                    return Hex(q, r, s);
+                }
+
+                return null;
+            }).filter(Boolean);
+        }).filter(row => row.length > 0);
     }
 
-    getBlock(x, y, z) {
-        if (x < 0 || x >= this.width || y < 0 || y >= this.height || z < 0 || z >= this.depth) {
-            return null;
-        }
-        return this.world[z][y][x];
-    }
-    
-    transform(angle, blockSize) {
+    rotationConstants(angle) {
         angle = angle * Math.PI / 180.0;
-        const i_x = Math.cos(angle) * blockSize;
-        const i_y = Math.sin(angle) * blockSize;
-        const j_x = Math.cos(angle + Math.PI / 2) * blockSize;
-        const j_y = Math.sin(angle + Math.PI / 2) * blockSize;
+        const i_x = Math.cos(angle);
+        const i_y = Math.sin(angle);
+        const j_x = Math.cos(angle + Math.PI / 2);
+        const j_y = Math.sin(angle + Math.PI / 2);
 
         return { i: {x: i_x, y: i_y}, j: {x: j_x, y: j_y}};
     }
 
-    toScreenCoordinate(i, j, x, y) {
+    rotationGrid(i, j, x, y) {
         return {
             x: x * i.x + y * j.x,
             y: x * i.y + y * j.y,
         }
     }
 
-    draw(ctx, player, entities, particles) {
-        this.angle = -player.angle; // Use player's angle for rendering
-        const blockSize = 16;// voxel size in pixels
-        const {i, j} = this.transform(this.angle, blockSize);
-        var voxels = [];
+    hexToPixel(hex, size) {
+        const x = size * Math.sqrt(3) * (hex.q + hex.r / 2);
+        const y = size * 1.5 * hex.r;
+        return { x, y };
+    }
 
-        this.area(player, voxelCharacters, 8).forEach(voxel => {
-            let pos = this.toScreenCoordinate(i, j, voxel.x, voxel.y);
-            voxels.push({ x: pos.x, y: pos.y, z: voxel.z * blockSize, type: voxel.type });
-        });
+    draw(ctx) {
+        const {i, j} = this.rotationConstants(this.angle);
+        const renderOrder = [];
+        
+        for (const row of this.world) {
+            for (const hex of row) {
+                const position = this.hexToPixel(hex, this.voxelSize / 2);
+                const rotatedPosition = this.rotationGrid(i, j, position.x, position.y);
+                renderOrder.push({ hex, position: rotatedPosition });
+            }
+        }
 
-        let pos = this.toScreenCoordinate(i, j, player.x, player.y);
-        voxels.push({ x: pos.x, y: pos.y, z: (player.z+0.5)*blockSize, type: "player"});
-
-        entities.forEach(entity => {
-            let pos = this.toScreenCoordinate(i, j, entity.x, entity.y);
-            voxels.push({
-                x: pos.x,
-                y: pos.y,
-                z: entity.z * blockSize,
-                type: "entity",
-                entity: entity
-            });
-        });
-
-        particles.forEach(particle => {
-            let pos = this.toScreenCoordinate(i, j, particle.x, particle.y);
-
-            voxels.push({
-                x: pos.x,
-                y: pos.y,
-                z: particle.z * blockSize,
-                type: "particle",
-                colour: particle.colour
-            });
-        });
-
-        voxels.sort((a, b) => {
-            return (a.z + a.y) - (b.z + b.y);
+        renderOrder.sort((a, b) => {
+            return (a.position.y) - (b.position.y);
         });
 
         ctx.save();
-        pos = this.toScreenCoordinate(i, j, player.x, player.y);
-        ctx.translate(75-pos.x, 50+blockSize-pos.y+player.z*blockSize);// 50 is the center of the canvas
-        
-        const playerIndex = voxels.findIndex(voxel => voxel.type == "player");
-        
-        for (let i = 0; i < voxels.length; i++) {
-            const voxel = voxels[i];
-            var opacity = 1;
-            if (i>playerIndex && playerIndex > voxels.length/3) {
-                const player = voxels[playerIndex];
-                if (voxel.z >= player.z) {
-                    const distance = Math.sqrt((player.x - voxel.x)**2 + ((player.y+player.z) - (voxel.y+voxel.z))**2);
-                    if (distance < 100) {
-                        opacity = 0.1;
-                    }
-                }
-            }
-            // console.log(opacity)
-            switch (voxel.type) {
-                case "t":
-                    this.tile.draw(ctx, voxel.x, voxel.y, voxel.z, this.angle, opacity);break;
-                case "player":
-                    ctx.restore();
-                    player.draw(ctx);
-                    ctx.save();
-                    ctx.translate(75-pos.x, 50+blockSize-pos.y+player.z*blockSize);break;
-                case "particle":
-                    particleSystem.draw(ctx, voxel.colour, voxel.x, voxel.y, voxel.z);break;
-                case "entity":
-                    voxel.entity.draw(ctx, voxel.x, voxel.y, voxel.z, this.angle);break;
-            }
+        ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+        for (const { hex, position } of renderOrder) {
+            this.tile.draw(ctx, position.x, position.y, 0, this.angle, 1);
         }
+
         ctx.restore();
-    }
-
-    // Axis-Aligned Bounding Box (AABB) collision detection
-    aabb(a, b) {
-        return  a.x + a.w > b.x &&
-                a.x < b.x + b.w &&
-                a.y + a.h > b.y &&
-                a.y < b.y + b.h &&
-                a.z + a.d > b.z &&
-                a.z < b.z + b.d;
-    }
-
-    area(player, types, space = 1) {
-        let xStart = Math.floor(player.x - space);
-        let xEnd = Math.ceil((player.x + player.w) + space);
-        let yStart = Math.floor(player.y - space);
-        let yEnd = Math.ceil((player.y + player.h) + space);
-        let zStart = Math.floor(player.z - space);
-        let zEnd = Math.ceil((player.z + player.d) + space);
-
-        var area = [];
-
-        for (let y = yStart; y < yEnd; y++) {
-          for (let x = xStart; x < xEnd; x++) {
-            for (let z = zStart; z < zEnd; z++) {
-                let isOutside = x < 0 || x >= this.width ||
-                                y < 0 || y >= this.height ||
-                                z < 0 || z >= this.depth;
-                let here = isOutside ? "." : this.world[z][y][x];
-                if (types.indexOf(here) !== -1) {
-                    area.push({ x: x, y: y, z: z, w: 1, h: 1, d: 1, type: here });
-                }
-            }
-          }
-        }
-        return area;
     }
 }

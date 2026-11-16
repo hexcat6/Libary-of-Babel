@@ -1,6 +1,7 @@
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
+var map = new world();
 
 var input = [];
 const key = ["w", "a", "s", "d", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
@@ -35,13 +36,19 @@ canvas.addEventListener('click', (event) => {
 
 
 function update() {
-    console.log(input);
+    // console.log(input);
+    map.angle += 0.1;
 }
 
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "grey";
+    
+    ctx.fillStyle = "gray";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    map.draw(ctx);
+    
+    ctx.fillStyle = "red";
+    ctx.fillRect(canvas.width / 2, canvas.height/2, 1, 1);
 }
 
 function loop() {
