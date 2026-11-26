@@ -70,9 +70,9 @@ class world {
         });
 
         ctx.save();
-        ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+        ctx.translate(ctx.canvas.width/2, ctx.canvas.height/2);
         for (const { hex, position } of renderOrder) {
-            this.tile.draw(ctx, position.x, position.y, 0, this.angle, 1);
+            this.tile.draw(ctx, position.x, position.y, 0, this.angle);
         }
 
         ctx.restore();
