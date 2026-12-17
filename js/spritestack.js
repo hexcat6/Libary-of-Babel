@@ -4,8 +4,10 @@ class spritestack {
         this.image = new Image();
         this.image.src = `./img/${this.name}.png`
         this.sideLength = sideLength;
-        if (sideLength == undefined) {
-            this.sideLength = Math.min(this.image.width, this.image.height);
+        this.image.onload = () => {
+            if (sideLength == undefined) {
+                this.sideLength = Math.min(this.image.width, this.image.height);
+            }
         }
     }
 

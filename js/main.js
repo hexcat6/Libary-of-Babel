@@ -1,7 +1,8 @@
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-var map = new world();
+const map = new world();
+const human = new librarian(32, 0, 0.1, 1, 1, 1);
 
 var input = [];
 const key = ["w", "a", "s", "d", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
@@ -37,6 +38,7 @@ canvas.addEventListener('click', (event) => {
 
 function update() {
     // console.log(input);
+    human.update(input, map);
     map.angle += 0.1;
 }
 
@@ -45,7 +47,7 @@ function draw() {
     
     ctx.fillStyle = "gray";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    map.draw(ctx);
+    map.draw(ctx, human);
     
     ctx.fillStyle = "red";
     ctx.fillRect(canvas.width / 2, canvas.height/2, 1, 1);
