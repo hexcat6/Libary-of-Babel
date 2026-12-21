@@ -2,7 +2,8 @@ const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 const map = new world();
-const human = new librarian(32, 0, 0.1, 1, 1, 1);
+const human = new librarian(0, 0, 0, 1, 1, 1);
+const cctv = new camera(1000, 0, 0, 0);
 
 var input = [];
 const key = ["w", "a", "s", "d", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
@@ -34,12 +35,11 @@ canvas.addEventListener('click', (event) => {
 });
 
 
-
-
 function update() {
     // console.log(input);
-    human.update(input, map);
-    map.angle += 0.1;
+    human.update(input, map, deltaTime, cctv);
+    // map.angle += 0.1;
+    cctv.update(human, deltaTime, map);
 }
 
 function draw() {
@@ -47,7 +47,7 @@ function draw() {
     
     ctx.fillStyle = "gray";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    map.draw(ctx, human);
+    map.draw(ctx, cctv, human);
     
     ctx.fillStyle = "red";
     ctx.fillRect(canvas.width / 2, canvas.height/2, 1, 1);

@@ -2,7 +2,7 @@
 
 
 class hex {
-    static #floor = new spritestack("floor", this.voxelSize);
+    static #floor = new spritestack("floor");
 
     constructor (q, r, s, z, type) {
         if (Math.round(q + r + s) !== 0) throw "q + r + s must be 0";
@@ -28,7 +28,7 @@ class hex {
 class world {
     constructor() {
         this.radius = 2;
-        this.voxelSize = 128;
+        this.voxelSize = 64;
         this.z = 0;
         this.angle = 0;
         // this.tile = new spritestack("floor", this.voxelSize);
@@ -39,7 +39,7 @@ class world {
                 const q = col - this.radius;
                 const r = row - this.radius;
                 const s = -q - r;
-                const z = 0;
+                const z = this.z;
                 var type = "f";
 
                 if (Math.max(Math.abs(q), Math.abs(r), Math.abs(s)) <= this.radius) {
@@ -75,31 +75,46 @@ class world {
         return { x, y };
     }
 
-    draw(ctx, player) {
-        const {i, j, k} = this.rotationConstants(this.angle, this.voxelSize);
+    pixelToHex(x, y, size) {
+        const q = (Math.sqrt(3)/3 * x - 1/3 * y) / size;
+        const r = (2/3 * y) / size;
+        const s = -q - r;
+        return { q, r, s };
+    }
+
+    draw(ctx, camera, player) {
+        const {i, j, k} = this.rotationConstants(camera.angle, this.voxelSize);
         const renderOrder = [];// array of objects with the function "draw()"
-        
+
         // player
         renderOrder.push({ thing: player, position: this.rotationGrid(i, j, k, player.x, player.y, player.z) });
 
         // world
         for (const row of this.world) {
             for (const hex of row) {
-                const position = this.hexToPixel(hex, this.voxelSize / 2);
+                const position = this.hexToPixel(hex, this.voxelSize);
                 const rotatedPosition = this.rotationGrid(i, j, k, position.x, position.y, 0);
                 renderOrder.push({ thing: hex, position: rotatedPosition });
             }
         }
 
         renderOrder.sort((a, b) => {
+            // console.log(b.thing.constructor.name)
+            if (a.thing.constructor.name === "librarian" || b.thing.constructor.name === "librarian") {
+                return -1;
+            }
             return (a.position.y + a.position.z) - (b.position.y + b.position.z);
+            // return (a.position.y) - (b.position.y);
         });
+        // console.log(renderOrder)
+
+        const { x: cameraX, y: cameraY, z: cameraZ } = this.rotationGrid(i, j, k, camera.x, camera.y, camera.z);
 
         ctx.save();
-        ctx.translate(ctx.canvas.width/2, ctx.canvas.height/2);
+        ctx.translate((ctx.canvas.width/2) - cameraX, (ctx.canvas.height/2) - cameraY + cameraZ);
         for (const { thing, position } of renderOrder) {
             // console.log(thing.draw)
-            thing.draw(ctx, position.x, position.y, position.z, this.angle);
+            thing.draw(ctx, position.x, position.y, position.z, camera.angle);
         }
 
         ctx.restore();
